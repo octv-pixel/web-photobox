@@ -1,0 +1,293 @@
+index.html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Photobox Sederhana</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #fdf2f8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            color: #333;
+        }
+        h1 {
+            color: #db2777;
+            margin-bottom: 10px;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 900px;
+            margin-top: 20px;
+        }
+        /* Area Kamera */
+        .camera-box {
+            position: relative;
+            width: 400px;
+            height: 300px;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* Efek cermin agar tidak terbalik saat berpose */
+            transform: scaleX(-1);
+        }
+        #countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.6);
+            display: none;
+        }
+        #flash {
+            position: absolute;
+            inset: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        /* Tombol & Kontrol */
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        button {
+            background-color: #db2777;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background-color: #be185d;
+        }
+        button:disabled {
+            background-color: #f9a8d4;
+            cursor: not-allowed;
+        }
+        .color-picker {
+            margin-top: 15px;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+        .color-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #ccc;
+            padding: 0;
+        }
+        /* Area Hasil Photo Strip */
+        .result-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas {
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            max-width: 220px;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>✨ My Mini Photobox ✨</h1>
+    <p>Siapkan 3 pose terbaikmu! (Jeda 3 detik tiap foto)</p>
+
+    <div class="container">
+        <!-- Bagian Kiri: Kamera -->
+        <div>
+            <div class="camera-box">
+                <video id="video" autoplay playsinline></video>
+                <div id="countdown">3</div>
+                <div id="flash"></div>
+            </div>
+
+            <div class="controls">
+                <button id="startBtn">📸 Mulai Foto (3 Pose)</button>
+                <button id="resetBtn" style="background-color: #6b7280;" disabled>🔄 Ulangi</button>
+            </div>
+
+            <div class="color-picker">
+                <span>Warna Frame:</span>
+                <button class="color-btn" style="background: #ffffff;" onclick="changeFrameColor('#ffffff')"></button>
+                <button class="color-btn" style="background: #fbcfe8;" onclick="changeFrameColor('#fbcfe8')"></button>
+                <button class="color-btn" style="background: #bae6fd;" onclick="changeFrameColor('#bae6fd')"></button>
+                <button class="color-btn" style="background: #1f2937;" onclick="changeFrameColor('#1f2937')"></button>
+            </div>
+        </div>
+
+        <!-- Bagian Kanan: Hasil Foto -->
+        <div class="result-box">
+            <canvas id="stripCanvas" width="440" height="1060"></canvas>
+            <div class="controls">
+                <button id="downloadBtn" disabled>⬇️ Download Foto</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('stripCanvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const countdownEl = document.getElementById('countdown');
+        const flashEl = document.getElementById('flash');
+
+        let photos = []; // Menyimpan hasil 3 foto
+        let frameColor = '#ffffff'; // Warna default frame
+
+        // 1. Menyalakan Kamera
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+            .then(stream => {
+                video.srcObject = stream;
+                drawStrip(); // Gambar frame kosong di awal
+            })
+            .catch(err => {
+                alert("Gagal mengakses kamera. Pastikan izin kamera diaktifkan!");
+                console.error(err);
+            });
+
+        // 2. Fungsi Hitung Mundur & Ambil Foto
+        startBtn.addEventListener('click', async () => {
+            photos = [];
+            startBtn.disabled = true;
+            resetBtn.disabled = true;
+            downloadBtn.disabled = true;
+            drawStrip();
+
+            for (let i = 0; i < 3; i++) {
+                await runCountdown(3);
+                capturePhoto();
+            }
+
+            startBtn.disabled = false;
+            resetBtn.disabled = false;
+            downloadBtn.disabled = false;
+        });
+
+        function runCountdown(seconds) {
+            return new Promise(resolve => {
+                countdownEl.style.display = 'block';
+                let current = seconds;
+                countdownEl.textContent = current;
+
+                const timer = setInterval(() => {
+                    current--;
+                    if (current > 0) {
+                        countdownEl.textContent = current;
+                    } else {
+                        clearInterval(timer);
+                        countdownEl.style.display = 'none';
+                        resolve();
+                    }
+                }, 1000);
+            });
+        }
+
+        function capturePhoto() {
+            // Efek Flash
+            flashEl.style.opacity = '1';
+            setTimeout(() => { flashEl.style.opacity = '0'; }, 150);
+
+            // Simpan frame video sementara ke canvas tersembunyi
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 400;
+            tempCanvas.height = 300;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Balikkan gambar secara horizontal agar sesuai tampilan mirror
+            tempCtx.translate(tempCanvas.width, 0);
+            tempCtx.scale(-1, 1);
+            tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+            photos.push(tempCanvas);
+            drawStrip();
+        }
+
+        // 3. Menggambar Susunan Photo Strip di Canvas Utama
+        function drawStrip() {
+            // Latar belakang frame
+            ctx.fillStyle = frameColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Gambar 3 slot foto
+            for (let i = 0; i < 3; i++) {
+                const x = 20;
+                const y = 20 + (i * 320); // Jarak antar foto
+
+                if (photos[i]) {
+                    ctx.drawImage(photos[i], x, y, 400, 300);
+                } else {
+                    // Kotak placeholder abu-abu sebelum difoto
+                    ctx.fillStyle = '#e5e7eb';
+                    ctx.fillRect(x, y, 400, 300);
+                }
+            }
+
+            // Teks di bagian bawah strip
+            ctx.fillStyle = (frameColor === '#1f2937') ? '#ffffff' : '#db2777';
+            ctx.font = 'bold 24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('✨ MY PHOTOBOX ✨', canvas.width / 2, 1020);
+        }
+
+        // 4. Ubah Warna Frame
+        function changeFrameColor(color) {
+            frameColor = color;
+            drawStrip();
+        }
+
+        // 5. Tombol Reset
+        resetBtn.addEventListener('click', () => {
+            photos = [];
+            drawStrip();
+            downloadBtn.disabled = true;
+            resetBtn.disabled = true;
+        });
+
+        // 6. Tombol Download
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'photobox-' + Date.now() + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    </script>
+
+</body>
+</html>
