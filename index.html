@@ -453,16 +453,24 @@
 
     let keyedStrip4Canvas = null;
     const strip4Image = new Image();
-    strip4Image.src = "frame-strip4.png";
     strip4Image.onload = () => {
-      keyedStrip4Canvas = createGreenKeyedFrame(strip4Image);
+      try {
+        keyedStrip4Canvas = createGreenKeyedFrame(strip4Image);
+      } catch (e) {
+        keyedStrip4Canvas = strip4Image;
+      }
       renderResult();
     };
+    strip4Image.onerror = () => {
+      statusHint.textContent = "Frame gagal dimuat, tetap bisa foto";
+      renderResult();
+    };
+    strip4Image.src = `frame-strip4.png?v=${Date.now()}`;
 
     function createGreenKeyedFrame(img) {
       const off = document.createElement("canvas");
-      off.width = img.width;
-      off.height = img.height;
+      off.width = img.naturalWidth || img.width;
+      off.height = img.naturalHeight || img.height;
       const octx = off.getContext("2d");
       octx.drawImage(img, 0, 0);
 
@@ -487,6 +495,11 @@
 
     async function startCamera() {
       cameraFallback.hidden = true;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraFallback.hidden = false;
+        statusHint.textContent = "Browser tidak mendukung kamera";
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
@@ -495,7 +508,7 @@
         video.srcObject = stream;
       } catch (err) {
         cameraFallback.hidden = false;
-        statusHint.textContent = "Kamera tidak tersedia";
+        statusHint.textContent = "Kamera belum aktif";
       }
     }
 
@@ -714,21 +727,4 @@
         if (isBusy) return;
         filterButtons.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        currentFilter = btn.dataset.filter;
-        video.style.filter = currentFilter;
-      });
-    });
-
-    shootAllBtn.addEventListener("click", shootSequence);
-
-    resetBtn.addEventListener("click", () => {
-      if (isBusy) return;
-      photos = Array(4).fill(null);
-      statusHint.textContent = "Siap memotret";
-      renderResult();
-      updateUI();
-    });
-
-    downloadBtn.addEventListener("click", () => {
-      const link = document.createElement("a");
-      link.download = `f1-photobox-${curr
+        currentFilter = btn.datase
