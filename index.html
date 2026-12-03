@@ -356,7 +356,6 @@
   </header>
 
   <main class="workspace">
-    <!-- Kolom Kiri: Kamera & Kontrol -->
     <section class="panel camera-panel">
       <div class="stage-header">
         <span id="progressLabel" class="pill">0 / 4 POSE</span>
@@ -401,7 +400,6 @@
       </div>
     </section>
 
-    <!-- Kolom Kanan: Preview Hasil & Retake Per Slot -->
     <section class="panel preview-panel">
       <div class="stage-header">
         <span class="pill pill-muted">PREVIEW HASIL</span>
@@ -409,7 +407,7 @@
       </div>
 
       <div class="canvas-wrap">
-        <canvas id="resultCanvas" width="600" height="1500"></canvas>
+        <canvas id="resultCanvas" width="600" height="1520"></canvas>
       </div>
 
       <div class="retake-section">
@@ -452,6 +450,38 @@
     let currentFilter = "none";
     let photos = Array(4).fill(null);
     let isBusy = false;
+
+    let keyedStrip4Canvas = null;
+    const strip4Image = new Image();
+    strip4Image.src = "frame-strip4.png";
+    strip4Image.onload = () => {
+      keyedStrip4Canvas = createGreenKeyedFrame(strip4Image);
+      renderResult();
+    };
+
+    function createGreenKeyedFrame(img) {
+      const off = document.createElement("canvas");
+      off.width = img.width;
+      off.height = img.height;
+      const octx = off.getContext("2d");
+      octx.drawImage(img, 0, 0);
+
+      const imageData = octx.getImageData(0, 0, off.width, off.height);
+      const data = imageData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        if (g > 110 && g - r > 35 && g - b > 20) {
+          data[i + 3] = 0;
+        }
+      }
+
+      octx.putImageData(imageData, 0, 0);
+      return off;
+    }
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -538,10 +568,50 @@
       return snap;
     }
 
+    function renderStrip4WithFrame() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = "#171923";
+      ctx.fillRect(0, 0, w, h);
+
+      const slotX = Math.round(w * 0.175);
+      const slotW = Math.round(w * 0.65);
+      const startY = Math.round(h * 0.088);
+      const stepY = Math.round(h * 0.193);
+      const slotH = Math.round(h * 0.168);
+
+      for (let i = 0; i < 4; i++) {
+        const y = startY + i * stepY;
+
+        ctx.fillStyle = "#232636";
+        ctx.fillRect(slotX, y, slotW, slotH);
+
+        if (photos[i]) {
+          drawCoverImage(ctx, photos[i], slotX, y, slotW, slotH);
+        } else {
+          ctx.fillStyle = "#9aa0b8";
+          ctx.font = '700 20px "Chakra Petch", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`POSE 0${i + 1}`, slotX + slotW / 2, y + slotH / 2);
+        }
+      }
+
+      if (keyedStrip4Canvas) {
+        ctx.drawImage(keyedStrip4Canvas, 0, 0, w, h);
+      }
+    }
+
     function renderResult() {
       const cfg = LAYOUTS[currentMode];
       canvas.width = cfg.width;
       canvas.height = cfg.height;
+
+      if (currentMode === "strip4") {
+        renderStrip4WithFrame();
+        return;
+      }
 
       ctx.fillStyle = "#171923";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -661,16 +731,4 @@
 
     downloadBtn.addEventListener("click", () => {
       const link = document.createElement("a");
-      link.download = `f1-photobox-${currentMode}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    });
-
-    retryCamBtn.addEventListener("click", startCamera);
-
-    renderResult();
-    updateUI();
-    startCamera();
-  </script>
-</body>
-</html>
+      link.download = `f1-photobox-${curr
