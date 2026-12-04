@@ -3,207 +3,761 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>F1 Photobox</title>
+  <title>F1 Paddock Booth — Multi-Driver Photobox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      background: #12131a;
-      color: #fff;
+    :root {
+      --bg-main: #0d0e11;
+      --bg-card: #16181d;
+      --bg-soft: #1f222a;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --text-main: #f4f5f7;
+      --text-muted: #9aa0ae;
+      --accent: #d2ff00;
+      --accent-secondary: #ff8000;
+      --accent-ink: #0d0e11;
+      --camo-opacity: 0;
+    }
+
+    * {
+      box-sizing: border-box;
       margin: 0;
-      padding: 20px;
-      text-align: center;
+      padding: 0;
     }
-    h1 {
-      color: #e10600;
-      margin-bottom: 6px;
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease;
     }
-    .container {
-      max-width: 900px;
-      margin: 20px auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--camo-opacity);
+      background-image: var(--lando-camo-url, none);
+      background-size: 320px 640px;
+      background-repeat: repeat;
+      transition: opacity 0.3s ease;
+      filter: saturate(0.95) contrast(1.05);
     }
-    .box {
-      background: #1c1e29;
-      padding: 16px;
+
+    body.lando-active::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at top, rgba(13, 14, 17, 0.72), rgba(13, 14, 17, 0.92));
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(22, 24, 29, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topbar.lando-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--lando-camo-url, none);
+      background-size: 220px 440px;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .brand {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .driver-badge-pill {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-style: italic;
+      font-size: 1.05rem;
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 5px 11px;
+      border-radius: 10px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .nav-pills {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 4px;
       border-radius: 12px;
-      border: 1px solid #2e3244;
+      border: 1px solid var(--border-subtle);
     }
-    video {
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* Driver Switcher */
+    .panel {
+      background: rgba(22, 24, 29, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-label span.highlight {
+      color: var(--accent);
+    }
+
+    .driver-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .driver-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    .driver-card {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: inherit;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .driver-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .driver-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 8px 20px rgba(0, 0, 0, 0.35);
+      background: #252934;
+    }
+
+    .driver-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+    }
+
+    .driver-num {
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .driver-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .driver-tag {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Camera Stage */
+    .camera-box {
+      position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      background: #000;
-      border-radius: 8px;
+      max-height: 490px;
+      background: #08090c;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#videoElement,
+    canvas#demoStageCanvas {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
+      display: block;
+    }
+
+    .mirrored {
       transform: scaleX(-1);
     }
-    canvas {
-      max-width: 100%;
-      max-height: 500px;
-      background: #000;
-      border-radius: 8px;
+
+    .camera-placeholder {
+      text-align: center;
+      padding: 24px;
+      max-width: 360px;
     }
-    .btns {
-      margin-top: 14px;
+
+    .camera-placeholder p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .cam-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
-      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hud-chip {
+      background: rgba(10, 11, 14, 0.75);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.5px;
+    }
+
+    .hud-chip.accent {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
       justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 5.5rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent);
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.8);
+      z-index: 6;
+    }
+
+    .countdown-overlay.show {
+      display: flex;
+    }
+
+    .flash-overlay {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 7;
+      transition: opacity 0.18s ease;
+    }
+
+    .flash-overlay.active {
+      opacity: 0.92;
+      transition: none;
+    }
+
+    /* Slot Strip */
+    .slots-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .slot-thumb {
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border-subtle);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .slot-thumb.filled {
+      border-color: var(--accent);
+    }
+
+    .slot-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .slot-num-tag {
+      position: absolute;
+      bottom: 4px;
+      left: 5px;
+      font-size: 0.65rem;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    /* Option Pills */
+    .chip-row {
+      display: flex;
       flex-wrap: wrap;
+      gap: 8px;
     }
-    button {
-      padding: 12px 18px;
-      font-size: 1rem;
-      font-weight: bold;
-      border: none;
-      border-radius: 8px;
+
+    .option-chip {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 11px;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
-    #btnShoot { background: #e10600; color: #fff; }
-    #btnReset { background: #32364a; color: #fff; }
-    #btnDownload { background: #00d2be; color: #000; margin-top: 12px; width: 100%; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-    #status { margin-top: 10px; color: #a5acc4; font-size: 0.95rem; }
+
+    .option-chip:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .option-chip.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 13px 18px;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: #272b35;
+    }
+
+    .action-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .cam-sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Preview Section */
+    .preview-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 380px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 800px) {
+      .preview-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-frame-wrap {
+      background: #101216;
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas#outputCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .retake-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-group {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .input-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-box label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .field-box input {
+      background: #111318;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .field-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
-  <h1>PADDOCK PHOTOBOX</h1>
-  <p id="status">Memuat kamera...</p>
-
-  <div class="container">
-    <div class="box">
-      <video id="video" autoplay playsinline muted></video>
-      <div class="btns">
-        <button id="btnShoot" type="button">Mulai Jepret (4 Foto)</button>
-        <button id="btnReset" type="button">Reset</button>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar" id="topbarEl">
+      <div class="brand">
+        <div class="driver-badge-pill" id="headerDriverBadge">#04 LN</div>
+        <div>
+          <div class="brand-title" id="headerTitle">F1 PADDOCK BOOTH</div>
+          <div class="brand-sub" id="headerSub">Lando Norris Edition • GitHub Pages Ready</div>
+        </div>
       </div>
-    </div>
 
-    <div class="box">
-      <canvas id="canvas" width="600" height="1520"></canvas>
-      <button id="btnDownload" type="button" disabled>Download PNG</button>
-    </div>
+      <nav class="nav-pills">
+        <button type="button" class="nav-btn active" id="tabCameraBtn">Kamera</button>
+        <button type="button" class="nav-btn" id="tabPreviewBtn">Preview &amp; Edit</button>
+      </nav>
+    </header>
+
+    <!-- Driver Selection -->
+    <section class="panel">
+      <div class="section-label">
+        <span>Pilih Pembalap (Driver Edition)</span>
+        <span class="highlight" id="activeDriverLabel">Lando Norris #04</span>
+      </div>
+      <div class="driver-grid" id="driverGrid"></div>
+    </section>
+
+    <!-- CAMERA VIEW -->
+    <main id="cameraView">
+      <section class="panel">
+        <div class="section-label">
+          <span>Booth Kamera</span>
+          <span id="captureCounterLabel">0 / 4 Pose</span>
+        </div>
+
+        <div class="camera-box">
+          <div class="cam-hud-top">
+            <span class="hud-chip accent" id="hudDriverChip">LN4 • PAPAYA &amp; LIME</span>
+            <span class="hud-chip" id="hudFilterChip">FILTER: ASLI</span>
+          </div>
+
+          <video id="videoElement" class="mirrored" autoplay playsinline muted></video>
+          <canvas id="demoStageCanvas" class="hidden"></canvas>
+
+          <div class="camera-placeholder" id="cameraPlaceholder">
+            <p id="cameraStatusText">Kamera siap dinyalakan. Kamu juga bisa langsung pakai <strong>Coba Demo</strong> atau pilih foto dari <strong>Galeri</strong>.</p>
+            <button type="button" class="btn-secondary" id="enableCameraBtn">Nyalakan Kamera</button>
+          </div>
+
+          <div class="countdown-overlay" id="countdownOverlay">3</div>
+          <div class="flash-overlay" id="flashOverlay"></div>
+        </div>
+
+        <div class="cam-sub-controls">
+          <button type="button" class="btn-secondary" id="toggleMirrorBtn">Mirror: ON</button>
+          <button type="button" class="btn-secondary" id="switchFacingBtn">Ganti Kamera</button>
+          <button type="button" class="btn-secondary" id="resetPhotosBtn">Reset Foto</button>
+        </div>
+
+        <div class="slots-bar" id="slotsBar"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-label">Bentuk Layout</div>
+        <div class="chip-row" id="layoutChips"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-label">Filter Kamera</div>
+        <div class="chip-row" id="filterChips"></div>
+
+        <div style="margin-top: 14px;">
+          <button type="button" class="btn-primary" id="startSessionBtn">Jepret Pose</button>
+          <div class="action-grid-2">
+            <button type="button" class="btn-secondary" id="galleryBtn">Galeri</button>
+            <button type="button" class="btn-secondary" id="demoBtn">Coba Demo</button>
+          </div>
+          <input type="file" id="galleryInput" accept="image/*" multiple class="hidden" />
+        </div>
+      </section>
+    </main>
+
+    <!-- PREVIEW & CUSTOMIZE VIEW -->
+    <section id="previewView" class="hidden">
+      <div class="preview-layout">
+        <div>
+          <div class="result-frame-wrap">
+            <canvas id="outputCanvas" width="600" height="1760"></canvas>
+          </div>
+
+          <div class="section-label" style="margin-top: 12px;">Ganti Foto Per Slot</div>
+          <div class="retake-row" id="retakeButtonsRow"></div>
+
+          <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+            <button type="button" class="btn-primary" id="downloadPngBtn">Download PNG</button>
+            <button type="button" class="btn-secondary" id="backToCameraBtn">← Kembali ke Kamera</button>
+          </div>
+        </div>
+
+        <div class="controls-stack">
+          <div class="control-group">
+            <div class="section-label">Bentuk Layout</div>
+            <div class="chip-row" id="previewLayoutChips"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="section-label">Tema Frame Pembalap</div>
+            <div class="chip-row" id="frameThemeChips"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="section-label">
+              <span>Stiker Die-Cut Karakter</span>
+              <button type="button" class="option-chip" id="shuffleStickersBtn" style="padding: 4px 10px; font-size: 0.72rem;">Acak Stiker</button>
+            </div>
+            <div class="chip-row" id="stickerPackChips"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="section-label">Detail &amp; Teks Strip</div>
+            <div class="input-grid">
+              <div class="field-box">
+                <label for="stripTitleInput">Judul Strip</label>
+                <input type="text" id="stripTitleInput" maxlength="28" placeholder="LANDO NORRIS #04" />
+              </div>
+              <div class="field-box">
+                <label for="stripSubtitleInput">Subjudul / Sirkuit</label>
+                <input type="text" id="stripSubtitleInput" maxlength="32" placeholder="SILVERSTONE GP // #04" />
+              </div>
+              <div class="field-box">
+                <label for="stripFooterInput">Catatan Bawah</label>
+                <input type="text" id="stripFooterInput" maxlength="34" placeholder="PADDOCK PHOTOBOOTH" />
+              </div>
+              <div class="field-box">
+                <label for="customBadgeInput">Teks Badge Pojok Bawah</label>
+                <input type="text" id="customBadgeInput" maxlength="16" placeholder="Ketik teks bebas (mis. LN4 GIFT)" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
+  <div class="toast" id="toastEl"></div>
+
   <script>
-    const video = document.getElementById("video");
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    const statusText = document.getElementById("status");
-    const btnShoot = document.getElementById("btnShoot");
-    const btnReset = document.getElementById("btnReset");
-    const btnDownload = document.getElementById("btnDownload");
-
-    let photos = [null, null, null, null];
-    let isShooting = false;
-
-    const frame = new Image();
-    frame.src = "frame-strip4.png";
-    frame.onload = drawPreview;
-    frame.onerror = () => {
-      statusText.textContent = "Frame gagal dimuat, tapi kamera tetap siap.";
-      drawPreview();
-    };
-
-    async function startCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false
-        });
-        video.srcObject = stream;
-        statusText.textContent = "Kamera siap! Klik Mulai Jepret.";
-      } catch (err) {
-        statusText.textContent = "Izin kamera belum aktif.";
-      }
-    }
-
-    function drawPreview() {
-      const w = canvas.width;
-      const h = canvas.height;
-
-      ctx.fillStyle = "#181a24";
-      ctx.fillRect(0, 0, w, h);
-
-      const slotX = Math.round(w * 0.175);
-      const slotW = Math.round(w * 0.65);
-      const startY = Math.round(h * 0.088);
-      const stepY = Math.round(h * 0.193);
-      const slotH = Math.round(h * 0.168);
-
-      for (let i = 0; i < 4; i++) {
-        const y = startY + i * stepY;
-        ctx.fillStyle = "#2b2f42";
-        ctx.fillRect(slotX, y, slotW, slotH);
-
-        if (photos[i]) {
-          ctx.drawImage(photos[i], slotX, y, slotW, slotH);
-        } else {
-          ctx.fillStyle = "#fff";
-          ctx.font = "bold 22px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("FOTO " + (i + 1), slotX + slotW / 2, y + slotH / 2);
-        }
-      }
-
-      if (frame.complete && frame.naturalWidth > 0) {
-        ctx.drawImage(frame, 0, 0, w, h);
-      }
-    }
-
-    function captureSnap() {
-      const snap = document.createElement("canvas");
-      snap.width = video.videoWidth || 640;
-      snap.height = video.videoHeight || 480;
-      const sctx = snap.getContext("2d");
-      sctx.translate(snap.width, 0);
-      sctx.scale(-1, 1);
-      sctx.drawImage(video, 0, 0, snap.width, snap.height);
-      return snap;
-    }
-
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    btnShoot.onclick = async () => {
-      if (isShooting) return;
-      isShooting = true;
-      btnShoot.disabled = true;
-      btnDownload.disabled = true;
-      photos = [null, null, null, null];
-      drawPreview();
-
-      for (let i = 0; i < 4; i++) {
-        for (let s = 3; s >= 1; s--) {
-          statusText.textContent = `Pose ${i + 1} dalam ${s}...`;
-          await wait(700);
-        }
-        photos[i] = captureSnap();
-        drawPreview();
-      }
-
-      statusText.textContent = "Selesai! Silakan download.";
-      isShooting = false;
-      btnShoot.disabled = false;
-      btnDownload.disabled = false;
-    };
-
-    btnReset.onclick = () => {
-      if (isShooting) return;
-      photos = [null, null, null, null];
-      btnDownload.disabled = true;
-      statusText.textContent = "Direset. Siap memotret lagi.";
-      drawPreview();
-    };
-
-    btnDownload.onclick = () => {
-      const a = document.createElement("a");
-      a.download = "f1-strip4.png";
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-    };
-
-    drawPreview();
-    startCamera();
-  </script>
-</body>
-</html>
+    // =========================================================================
+    // 1. PROCEDURAL LANDO NORRIS FLUID CAMO PATTERN (FLUO-LIME & BLACK)
+    // =========================================================================
+    function createLandoFluidCamoDataUrl() {
+      const c = document.createEl
